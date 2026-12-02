@@ -21,6 +21,20 @@ import (
 func Middleware() func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			// The default logger is resolved per request on purpose: test suites and applications
+			// retarget slog.Default(), and a logger captured when the middleware was built would keep
+			// writing to the old destination.
+			logger := slog.Default()
+			ctx := r.Context()
+
+			// If neither level this middleware can emit is enabled, no record can be written
+			// whatever the handler does. Skip the writer wrapper and the clock entirely rather than
+			// paying for them only to discard the result.
+			if !logger.Enabled(ctx, slog.LevelInfo) && !logger.Enabled(ctx, slog.LevelError) {
+				next.ServeHTTP(w, r)
+				return
+			}
+
 			// The wrapper records the status and body size the handler produces. The clock runs from
 			// before the wrap until the handler returns, so for a streaming or hijacked handler the
 			// logged duration covers the whole connection rather than just the header write.
@@ -38,17 +52,12 @@ func Middleware() func(http.Handler) http.Handler {
 				level = slog.LevelError
 			}
 
-			// The default logger is resolved per request on purpose: test suites and applications
-			// retarget slog.Default(), and a logger captured when the middleware was built would keep
-			// writing to the old destination.
-			logger := slog.Default()
-
 			// Everything below this check is per-request work that only exists to fill the log
 			// record, so a logger that discards this level must not pay for it: client IP resolution,
 			// the five sanitize.String passes, the path+"?"+query concatenation and the attribute
 			// build. The level is derived from the captured status first, so an error-only logger
 			// still logs error responses.
-			if !logger.Enabled(r.Context(), level) {
+			if !logger.Enabled(ctx, level) {
 				return
 			}
 
@@ -104,7 +113,7 @@ func Middleware() func(http.Handler) http.Handler {
 			}
 
 			// #nosec G706 - values are sanitized using github.com/grokify/mogo/log/sanitize
-			logger.LogAttrs(r.Context(), level, http.StatusText(code), attrs[:]...)
+			logger.LogAttrs(ctx, level, http.StatusText(code), attrs[:]...)
 		})
 	}
 }

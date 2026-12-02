@@ -10,13 +10,11 @@ import (
 )
 
 // Test_Middleware_AllocBudget_LoggerDisabled (Phase 5 red/green gate): when the default logger
-// discards the record's level, the middleware must skip the per-request cost of client-IP
-// resolution, sanitization, the path+"?"+query concatenation, and attribute building. The budget
-// is the one unavoidable allocation: the metrics-writer wrapper (which is never pooled, by
-// design). At baseline the middleware pays for that work before handing the finished record to
-// slog, so the concatenation of a query-bearing path already fails this gate.
+// discards both levels this middleware can emit, no record can be written, so the middleware must
+// skip the writer wrapper, the clock, client-IP resolution, sanitization, the path+"?"+query
+// concatenation, and attribute building. A discarded request must therefore cost no allocations.
 func Test_Middleware_AllocBudget_LoggerDisabled(t *testing.T) {
-	const budget = 1 // the response-writer wrapper, the only wrapper-essential allocation
+	const budget = 0
 
 	if raceEnabled {
 		t.Skip(
