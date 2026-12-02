@@ -1,4 +1,12 @@
 
+## [v5.30.0] - 2026-12-02
+### :bug: Bug Fixes
+- [`583701a`](https://github.com/rmhubbert/rmhttp/commit/583701afa6ff25b32567276d6d423f47bd917888) - reused requests can retain wildcard routing *(commit by [@rmhubbert](https://github.com/rmhubbert))*
+
+### :zap: Performance Improvements
+- [`a9021f9`](https://github.com/rmhubbert/rmhttp/commit/a9021f9d27d0e8face37af701407182cd95688f8) - early return if logger is disabled *(commit by [@rmhubbert](https://github.com/rmhubbert))*
+
+
 ## [v5.28.0] - 2026-10-02
 ### :bug: Bug Fixes
 - [`65b22c2`](https://github.com/rmhubbert/rmhttp/commit/65b22c2de7531a7a578b15760d3caa3cdab97483) - computing headers broken *(commit by [@rmhubbert](https://github.com/rmhubbert))*
@@ -586,3 +594,4 @@
 [v5.26.5]: https://github.com/rmhubbert/rmhttp/compare/v5.26.4...v5.26.5
 [v5.27.0]: https://github.com/rmhubbert/rmhttp/compare/v5.26.5...v5.27.0
 [v5.28.0]: https://github.com/rmhubbert/rmhttp/compare/v5.27.0...v5.28.0
+[v5.30.0]: https://github.com/rmhubbert/rmhttp/compare/v5.29.1...v5.30.0
