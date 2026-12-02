@@ -32,8 +32,9 @@ func NewTimeout(duration time.Duration, message string) Timeout {
 
 // TimeoutMiddleware creates, initialises and returns a middleware function that will wrap the next
 // handler in the stack with a timeout handler. The http.TimeoutHandler is created once when the
-// middleware is applied (at compile time), not per-request, avoiding per-request goroutine,
-// channel, and context allocations.
+// middleware is applied at compile time, rather than rebuilt for each route. The handler still
+// creates a context, channels, a goroutine and a timeoutWriter for every request, so timeout
+// routes pay the standard library's timeout cost on each call.
 func TimeoutMiddleware(timeout Timeout) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.TimeoutHandler(next, timeout.Duration, timeout.Message)
