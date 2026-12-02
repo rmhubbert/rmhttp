@@ -96,6 +96,12 @@ func NewRouter() *Router {
 // not register ourselves (stdlib-generated canonical/host-slash redirects and the like) keeps the
 // full stdlib ServeHTTP behavior, path values included.
 //
+// Interception is opt-in: with no error handlers the Router is a plain mux passthrough. Once an
+// error handler is registered, matched requests pay for the Handler probe, and one- and
+// two-wildcard patterns pay for a second mux match. That second match avoids the SetPathValue
+// backing-map allocation on fresh requests, trading matching CPU for allocation parity with the
+// standard library.
+//
 // Note: the per-request errorCapture instance used on the error path is pooled and must not be
 // shared across concurrent requests.
 func (rt *Router) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -168,11 +174,7 @@ func (rt *Router) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			// mux matched it without a redirect, so a leading slash is expected. CONNECT requests
 			// are not canonicalized, so anything else falls back to the full stdlib path.
 			if escapedPath := r.URL.EscapedPath(); len(escapedPath) > 0 && escapedPath[0] == '/' {
-				for _, p := range route.params {
-					if value := extractParam(escapedPath, p); value != "" {
-						r.SetPathValue(p.name, value)
-					}
-				}
+				setPathValues(r, escapedPath, route.params)
 			}
 		}
 		r.Pattern = pattern
@@ -189,7 +191,8 @@ func (rt *Router) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 // AddErrorHandler maps the passed response code and handler. These error handlers will be used
 // instead of the http.Handler equivalents when available. The first handler registered for a
-// given code wins; later registrations for the same code are ignored.
+// given code wins; later registrations for the same code are ignored. Registering the first handler
+// also enables the Router's interception path; see ServeHTTP for its request cost.
 func (rt *Router) AddErrorHandler(code int, handler http.Handler) {
 	rt.errorMu.Lock()
 	defer rt.errorMu.Unlock()
@@ -280,31 +283,46 @@ func parsePathParams(pattern string) ([]routeParam, bool) {
 	return params, true
 }
 
-// extractParam returns the value the ServeMux matched for one pattern wildcard. It re-walks the
-// escaped request path the way the mux's routing tree matched it: segments split on "/", each
-// captured value unescaped with url.PathUnescape (falling back to the raw text when invalid), and
-// a tail wildcard capturing the remaining segments without their leading slash. The walk itself
-// allocates nothing on paths without percent escapes.
-func extractParam(escapedPath string, p routeParam) string {
-	// Advance pos to the slash that precedes segment p.segIndex. Segments split from a path
-	// beginning with "/" start at index 1, and wildcards never occupy segment 0.
-	pos := 0
-	for range p.segIndex - 1 {
-		next := strings.IndexByte(escapedPath[pos+1:], '/')
-		if next < 0 {
-			return ""
-		}
-		pos += next + 1
-	}
+// setPathValues applies every wildcard the mux matched to r in one pass over the escaped path.
+// Segments are split on "/" exactly as the mux's routing tree split them: each captured value is
+// unescaped with url.PathUnescape (falling back to raw text when invalid), and a tail wildcard
+// captures the remaining segments without their leading slash.
+//
+// An empty value is still applied when r already holds a non-empty value for that name. Tail
+// wildcards can legitimately match an empty remainder, and leaving a previous value in place would
+// make a reused request report the wrong PathValue.
+func setPathValues(r *http.Request, escapedPath string, params []routeParam) {
+	pos := 1
+	segIndex := 1
+	last := params[len(params)-1].segIndex
 
-	if p.tail {
-		return pathUnescape(escapedPath[pos+1:])
+	for segIndex <= last {
+		end := len(escapedPath)
+		if next := strings.IndexByte(escapedPath[pos:], '/'); next >= 0 {
+			end = pos + next
+		}
+
+		for _, p := range params {
+			if p.segIndex != segIndex {
+				continue
+			}
+			value := escapedPath[pos:end]
+			if p.tail {
+				value = escapedPath[pos:]
+			}
+			value = pathUnescape(value)
+			if value != "" || r.PathValue(p.name) != "" {
+				r.SetPathValue(p.name, value)
+			}
+			break
+		}
+
+		if end == len(escapedPath) {
+			break
+		}
+		pos = end + 1
+		segIndex++
 	}
-	end := len(escapedPath)
-	if next := strings.IndexByte(escapedPath[pos+1:], '/'); next >= 0 {
-		end = pos + 1 + next
-	}
-	return pathUnescape(escapedPath[pos+1 : end])
 }
 
 // pathUnescape mirrors the stdlib mux behavior: an invalid escape sequence yields the raw text.

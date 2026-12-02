@@ -258,6 +258,30 @@ func Test_Router_PathValue_Intercepted(t *testing.T) {
 	}
 }
 
+// Test_Router_PathValue_EmptyTailClearsReusedRequest pins that an empty tail wildcard clears a
+// value left by an earlier request when the same *http.Request is served twice. A normal server
+// builds a fresh request each time, but Router is also a public http.Handler and may be called
+// directly with a reused request.
+func Test_Router_PathValue_EmptyTailClearsReusedRequest(t *testing.T) {
+	router := intercept(NewRouter())
+	var got string
+	handler := http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		got = r.PathValue("path")
+	})
+	router.Handle(http.MethodGet, "/x/{path}", handler)
+	router.Handle(http.MethodGet, "/files/{path...}", handler)
+
+	req := httptest.NewRequest(http.MethodGet, "/x/a", nil)
+	router.ServeHTTP(httptest.NewRecorder(), req)
+	assert.Equal(t, "a", got)
+
+	req.URL.Path = "/files/"
+	req.URL.RawPath = ""
+	req.RequestURI = "/files/"
+	router.ServeHTTP(httptest.NewRecorder(), req)
+	assert.Empty(t, got, "an empty tail must clear the value from the earlier request")
+}
+
 // Test_Router_PathValue_UnparseablePatterns pins that wildcard shapes the direct-dispatch fast
 // path cannot re-derive — here, a wildcard before a trailing slash — are served by the mux
 // natively so no path value is lost, under interception as well as without.
