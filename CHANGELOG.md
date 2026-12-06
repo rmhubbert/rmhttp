@@ -1,4 +1,9 @@
 
+## [v5.31.0] - 2026-12-06
+### :zap: Performance Improvements
+- [`df31075`](https://github.com/rmhubbert/rmhttp/commit/df310755939bfdc377892241693c824b90fe5b76) - reduce allocations in middleware *(commit by [@rmhubbert](https://github.com/rmhubbert))*
+
+
 ## [v5.30.0] - 2026-12-02
 ### :bug: Bug Fixes
 - [`583701a`](https://github.com/rmhubbert/rmhttp/commit/583701afa6ff25b32567276d6d423f47bd917888) - reused requests can retain wildcard routing *(commit by [@rmhubbert](https://github.com/rmhubbert))*
@@ -595,3 +600,4 @@
 [v5.27.0]: https://github.com/rmhubbert/rmhttp/compare/v5.26.5...v5.27.0
 [v5.28.0]: https://github.com/rmhubbert/rmhttp/compare/v5.27.0...v5.28.0
 [v5.30.0]: https://github.com/rmhubbert/rmhttp/compare/v5.29.1...v5.30.0
+[v5.31.0]: https://github.com/rmhubbert/rmhttp/compare/v5.30.0...v5.31.0
