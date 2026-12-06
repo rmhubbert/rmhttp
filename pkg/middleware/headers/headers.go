@@ -15,7 +15,10 @@ func Middleware(headers map[string]string) func(http.Handler) http.Handler {
 	// Pre-convert map to slice at initialization time for faster iteration
 	headerPairs := make([]HeaderPair, 0, len(headers))
 	for key, value := range headers {
-		headerPairs = append(headerPairs, HeaderPair{Key: key, Value: value})
+		headerPairs = append(headerPairs, HeaderPair{
+			Key:   http.CanonicalHeaderKey(key),
+			Value: value,
+		})
 	}
 
 	return func(next http.Handler) http.Handler {
