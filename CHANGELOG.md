@@ -1,4 +1,9 @@
 
+## [v5.32.0] - 2026-12-08
+### :white_check_mark: Tests
+- [`26e00eb`](https://github.com/rmhubbert/rmhttp/commit/26e00ebe3075ac433430c47b41169f4c3525db4e) - fix leaky benchmarks *(commit by [@rmhubbert](https://github.com/rmhubbert))*
+
+
 ## [v5.31.0] - 2026-12-06
 ### :zap: Performance Improvements
 - [`df31075`](https://github.com/rmhubbert/rmhttp/commit/df310755939bfdc377892241693c824b90fe5b76) - reduce allocations in middleware *(commit by [@rmhubbert](https://github.com/rmhubbert))*
@@ -601,3 +606,4 @@
 [v5.28.0]: https://github.com/rmhubbert/rmhttp/compare/v5.27.0...v5.28.0
 [v5.30.0]: https://github.com/rmhubbert/rmhttp/compare/v5.29.1...v5.30.0
 [v5.31.0]: https://github.com/rmhubbert/rmhttp/compare/v5.30.0...v5.31.0
+[v5.32.0]: https://github.com/rmhubbert/rmhttp/compare/v5.31.0...v5.32.0
