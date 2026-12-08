@@ -14,6 +14,7 @@ func Benchmark_CaptureWriter_Write_SmallChunks(b *testing.B) {
 
 	b.ResetTimer()
 	for b.Loop() {
+		w.Body.Reset()
 		cw := NewCaptureWriter(w)
 		for range 1000 { // 64KB total
 			_, _ = cw.Write(chunk)
@@ -29,6 +30,7 @@ func Benchmark_CaptureWriter_Write_MediumChunks(b *testing.B) {
 
 	b.ResetTimer()
 	for b.Loop() {
+		w.Body.Reset()
 		cw := NewCaptureWriter(w)
 		for range 1000 { // 1MB total
 			_, _ = cw.Write(chunk)
@@ -44,6 +46,7 @@ func Benchmark_CaptureWriter_Write_LargeChunks(b *testing.B) {
 
 	b.ResetTimer()
 	for b.Loop() {
+		w.Body.Reset()
 		cw := NewCaptureWriter(w)
 		for range 100 { // 800KB total
 			_, _ = cw.Write(chunk)
@@ -59,6 +62,7 @@ func Benchmark_CaptureWriter_Write_SingleChunk(b *testing.B) {
 
 	b.ResetTimer()
 	for b.Loop() {
+		w.Body.Reset()
 		cw := NewCaptureWriter(w)
 		_, _ = cw.Write(chunk)
 		_ = cw.Body()
